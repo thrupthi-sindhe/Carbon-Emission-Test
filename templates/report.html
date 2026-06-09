@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">🌍 Carbon Tracker</div>
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link">Home</a></li>
+                <li><a href="/add" class="nav-link">Add Data</a></li>
+                <li><a href="/report" class="nav-link active">Analytics</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="report-wrapper">
+        <h1>📊 Emissions Analytics Dashboard</h1>
+        <p class="report-subtitle">Comprehensive analysis of your carbon footprint data</p>
+
+        {% if message %}
+        <div class="alert-message">
+            {{ message }}
+        </div>
+        {% endif %}
+
+        <div class="dashboard-grid">
+            <!-- Pie Chart - Emissions by Category -->
+            <div class="chart-card">
+                <h2>Emissions by Category</h2>
+                <canvas id="categoryChart"></canvas>
+                <p class="chart-description">Distribution of emissions across transport, electricity, and food</p>
+            </div>
+
+            <!-- Bar Chart - Emissions by Person -->
+            <div class="chart-card">
+                <h2>Top Contributors</h2>
+                <canvas id="personChart"></canvas>
+                <p class="chart-description">Total emissions tracked per person</p>
+            </div>
+
+            <!-- Pie Chart - Food Type Distribution -->
+            <div class="chart-card">
+                <h2>Diet Distribution</h2>
+                <canvas id="foodChart"></canvas>
+                <p class="chart-description">Breakdown of vegetarian vs non-vegetarian entries</p>
+            </div>
+
+            <!-- Summary Statistics -->
+            <div class="stats-card">
+                <h2>📈 Summary Statistics</h2>
+                <div id="stats-container" class="stats-container">
+                    <div class="stat-box">
+                        <div class="stat-number" id="total-records">0</div>
+                        <p>Total Records</p>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="total-emissions">0</div>
+                        <p>Total CO₂ (kg)</p>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="avg-emissions">0</div>
+                        <p>Avg per Record (kg)</p>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="unique-users">0</div>
+                        <p>Unique Users</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-container">
+            <h2>📋 Detailed Records</h2>
+            <div class="action-select-bar" style="margin:0.5rem 0 1rem; display:flex; gap:0.75rem; align-items:center;">
+                <label for="action-target" style="font-weight:600; color:var(--primary-color);">Select user for actions</label>
+                <select id="action-target" style="padding:0.5rem 0.75rem; border-radius:8px; border:1px solid #e6efe8;">
+                    <option value="">-- choose user (optional) --</option>
+                    {% for row in data %}
+                        <option value="{{ row[1] }}">{{ row[1] }}</option>
+                    {% endfor %}
+                </select>
+                <small style="color:#666;">When set, actions will target the selected user</small>
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>👤 Name</th>
+                            <th>🚗 Transport (km)</th>
+                            <th>⚡ Electricity</th>
+                            <th>🍽️ Diet</th>
+                            <th>📊 Total CO₂ (kg)</th>
+                            <th>📅 Date</th>
+                            <th>⚙️ Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if data %}
+                            {% for row in data %}
+                            <tr data-id="{{ row[0] }}" data-name="{{ row[1] }}">
+                                <td class="name-cell">{{ row[1] }}</td>
+                                <td class="number-cell">{{ "%.2f"|format(row[2]) }}</td>
+                                <td class="number-cell">{{ "%.2f"|format(row[3]) }}</td>
+                                <td class="diet-cell">
+                                    <span class="badge {% if row[4] == 'Veg' %}badge-veg{% else %}badge-nonveg{% endif %}">
+                                        {% if row[4] == 'Veg' %}🥗{% else %}🍖{% endif %} {{ row[4] }}
+                                    </span>
+                                </td>
+                                <td class="number-cell highlight">{{ "%.2f"|format(row[5]) }}</td>
+                                <td class="date-cell">{{ row[6] }}</td>
+                                <td class="actions-cell">
+                                    <div class="action-dropdown">
+                                        <button class="action-btn btn-small btn-pill dropdown-toggle" aria-haspopup="true" aria-expanded="false">Actions ▾</button>
+                                        <div class="dropdown-menu" role="menu">
+                                            <a class="dropdown-item view-item" href="/details/{{ row[0] }}" data-id="{{ row[0] }}">View Details <span class="key-badge">V</span></a>
+                                            <a class="dropdown-item update-item" href="/edit/{{ row[0] }}" data-id="{{ row[0] }}">Update <span class="key-badge">U</span></a>
+                                            <a class="dropdown-item delete-item" href="#" data-id="{{ row[0] }}">Delete <span class="key-badge">Del</span></a>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="no-data">No data available. <a href="/add">Start tracking now!</a></td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Carbon Footprint Tracker. Built to save our planet. 🌿</p>
+    </footer>
+
+    <script>
+        // Fetch data for charts
+        async function loadChartData() {
+            try {
+                const response = await fetch('/api/chart-data');
+                const data = await response.json();
+                initializeCharts(data);
+                updateStatistics(data);
+            } catch (error) {
+                console.error('Error loading chart data:', error);
+            }
+        }
+
+        function initializeCharts(data) {
+            // Category Pie Chart
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            const categoryValues = [
+                data.categories.transport,
+                data.categories.electricity,
+                data.categories.food
+            ];
+            const categoryTotal = categoryValues.reduce((a, b) => a + b, 0);
+            
+            new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['🚗 Transport', '⚡ Electricity', '🍽️ Food'],
+                    datasets: [{
+                        data: categoryValues,
+                        backgroundColor: [
+                            '#FF6B6B',
+                            '#FFD93D',
+                            '#6BCB77'
+                        ],
+                        borderColor: ['#fff', '#fff', '#fff'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 14 },
+                                padding: 20
+                            }
+                        },
+                        datalabels: {
+                            color: '#fff',
+                            font: { weight: 'bold', size: 14 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed;
+                                    const percentage = ((value / categoryTotal) * 100).toFixed(1);
+                                    return value.toFixed(2) + ' kg (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'textCenter',
+                    beforeDatasetsDraw(chart) {
+                        const {ctx, chartArea: {left, top, width, height}} = chart;
+                        ctx.save();
+                        
+                        // Draw percentage on each slice
+                        chart.getDatasetMeta(0).data.forEach((datapoint, index) => {
+                            const {x, y} = datapoint.tooltipPosition();
+                            const value = datapoint.raw;
+                            const percentage = ((value / categoryTotal) * 100).toFixed(1);
+                            
+                            ctx.fillStyle = '#fff';
+                            ctx.font = 'bold 14px Arial';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(percentage + '%', x, y);
+                        });
+                    }
+                }]
+            });
+
+            // Person Bar Chart
+            if (data.persons.names.length > 0) {
+                const personCtx = document.getElementById('personChart').getContext('2d');
+                const personValues = data.persons.values;
+                const personTotal = personValues.reduce((a, b) => a + b, 0);
+                
+                new Chart(personCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.persons.names,
+                        datasets: [{
+                            label: 'Total CO₂ (kg)',
+                            data: personValues,
+                            backgroundColor: '#4D96FF',
+                            borderColor: '#2E5C8A',
+                            borderWidth: 2,
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                labels: { font: { size: 14 } }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const value = context.parsed.x;
+                                        const percentage = ((value / personTotal) * 100).toFixed(1);
+                                        return value.toFixed(2) + ' kg (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true
+                            }
+                        }
+                    },
+                    plugins: [{
+                        id: 'dataLabels',
+                        afterDatasetsDraw(chart) {
+                            const {ctx, data, chartArea: {left, top, width, height}} = chart;
+                            ctx.save();
+                            
+                            chart.getDatasetMeta(0).data.forEach((datapoint, index) => {
+                                const value = datapoint.raw;
+                                const percentage = ((value / personTotal) * 100).toFixed(1);
+                                const x = datapoint.x;
+                                const y = datapoint.y;
+                                
+                                ctx.fillStyle = '#2E5C8A';
+                                ctx.font = 'bold 12px Arial';
+                                ctx.textAlign = 'left';
+                                ctx.textBaseline = 'middle';
+                                ctx.fillText(percentage + '%', x + 5, y);
+                            });
+                        }
+                    }]
+                });
+            }
+
+            // Food Distribution Pie Chart
+            if (data.food_distribution.labels.length > 0) {
+                const foodCtx = document.getElementById('foodChart').getContext('2d');
+                const foodValues = data.food_distribution.values;
+                const foodTotal = foodValues.reduce((a, b) => a + b, 0);
+                
+                new Chart(foodCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: data.food_distribution.labels.map(l => l === 'Veg' ? '🥗 Vegetarian' : '🍖 Non-Vegetarian'),
+                        datasets: [{
+                            data: foodValues,
+                            backgroundColor: ['#6BCB77', '#FF6B6B'],
+                            borderColor: ['#fff', '#fff'],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    font: { size: 14 },
+                                    padding: 20
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const value = context.parsed;
+                                        const percentage = ((value / foodTotal) * 100).toFixed(1);
+                                        return value + ' records (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    plugins: [{
+                        id: 'textCenter',
+                        beforeDatasetsDraw(chart) {
+                            const {ctx} = chart;
+                            ctx.save();
+                            
+                            chart.getDatasetMeta(0).data.forEach((datapoint, index) => {
+                                const {x, y} = datapoint.tooltipPosition();
+                                const value = datapoint.raw;
+                                const percentage = ((value / foodTotal) * 100).toFixed(1);
+                                
+                                ctx.fillStyle = '#fff';
+                                ctx.font = 'bold 14px Arial';
+                                ctx.textAlign = 'center';
+                                ctx.textBaseline = 'middle';
+                                ctx.fillText(percentage + '%', x, y);
+                            });
+                        }
+                    }]
+                });
+            }
+        }
+
+        function updateStatistics(data) {
+            const rows = document.querySelectorAll('.data-table tbody tr');
+            const validRows = Array.from(rows).filter(r => {
+                const noDataCell = r.querySelector('.no-data');
+                return !noDataCell;
+            });
+            
+            const totalRecords = validRows.length;
+            const totalEmissions = validRows.length > 0 ? Array.from(validRows)
+                .reduce((sum, row) => {
+                    const val = parseFloat(row.children[4].textContent);
+                    return sum + (isNaN(val) ? 0 : val);
+                }, 0) : 0;
+            const avgEmissions = totalRecords > 0 ? (totalEmissions / totalRecords) : 0;
+            const uniqueUsers = validRows.length > 0 ? new Set(Array.from(validRows).map(r => r.children[0].textContent)).size : 0;
+
+            document.getElementById('total-records').textContent = totalRecords;
+            document.getElementById('total-emissions').textContent = totalEmissions.toFixed(2);
+            document.getElementById('avg-emissions').textContent = avgEmissions.toFixed(2);
+            document.getElementById('unique-users').textContent = uniqueUsers;
+        }
+
+        // Load charts when page loads
+        window.addEventListener('load', loadChartData);
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Emission Data</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">🌍 Carbon Tracker</div>
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link">Home</a></li>
+                <li><a href="/add" class="nav-link active">Add Data</a></li>
+                <li><a href="/report" class="nav-link">Analytics</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="form-wrapper">
+        <div class="form-container">
+            <h1>{% if is_edit %}✏️ Modify Emission Record{% else %}📝 Log Your Carbon Emissions{% endif %}</h1>
+            <p class="form-subtitle">{% if is_edit %}Update the values for this record and save your changes.{% else %}Enter your daily activities to calculate your carbon footprint{% endif %}</p>
+
+            <form method="POST" class="emission-form" {% if is_edit %}onsubmit="return confirm('Save changes to this record?');"{% endif %}>
+                {% if record %}
+                    <input type="hidden" name="record_id" value="{{ record['id'] }}">
+                {% endif %}
+                <div class="form-group">
+                    <label for="name">👤 Name</label>
+                    <input type="text" id="name" name="name" placeholder="Enter your name" value="{{ record['name'] if record else '' }}" required>
+                    <small>Who is logging this data?</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="transport">🚗 Transport (km)</label>
+                        <input type="number" id="transport" name="transport" step="0.1" placeholder="e.g., 50" value="{{ record['transport'] if record else '' }}" required>
+                        <small>Distance traveled today</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="electricity">⚡ Electricity (units)</label>
+                        <input type="number" id="electricity" name="electricity" step="0.1" placeholder="e.g., 10" value="{{ record['electricity'] if record else '' }}" required>
+                        <small>Daily units consumed</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="food">🍽️ Diet Type</label>
+                    <select id="food" name="food" required>
+                        <option value="">Select your diet type</option>
+                        <option value="Veg" {% if record and record['food'] == 'Veg' %}selected{% endif %}>🥗 Vegetarian (Low Emission)</option>
+                        <option value="Non-Veg" {% if record and record['food'] == 'Non-Veg' %}selected{% endif %}>🍖 Non-Vegetarian (High Emission)</option>
+                    </select>
+                    <small>Choose your primary diet type</small>
+                </div>
+
+                <button type="submit" class="btn btn-submit">{% if is_edit %}Modify Record{% else %}Calculate Emissions{% endif %}</button>
+            </form>
+
+            {% if message %}
+            <div class="success-message">
+                <div class="message-icon">✅</div>
+                <p>{{ message }}</p>
+                <a href="/" class="action-btn btn-view">Back to Home</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="info-panel">
+            <h3>📌 Emission Factors</h3>
+            <div class="info-item">
+                <strong>🚗 Transport:</strong>
+                <p>0.21 kg CO₂ per km</p>
+            </div>
+            <div class="info-item">
+                <strong>⚡ Electricity:</strong>
+                <p>0.5 kg CO₂ per unit</p>
+            </div>
+            <div class="info-item">
+                <strong>🥗 Vegetarian:</strong>
+                <p>2 kg CO₂ per day</p>
+            </div>
+            <div class="info-item">
+                <strong>🍖 Non-Vegetarian:</strong>
+                <p>5 kg CO₂ per day</p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Carbon Footprint Tracker. Built to save our planet. 🌿</p>
+    </footer>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

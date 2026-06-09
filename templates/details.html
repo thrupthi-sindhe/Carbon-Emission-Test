@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record Details</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">🌍 Carbon Tracker</div>
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link">Home</a></li>
+                <li><a href="/add" class="nav-link">Add Data</a></li>
+                <li><a href="/report" class="nav-link active">Analytics</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="detail-wrapper">
+        <div class="detail-card">
+            <h1>📌 Record Details</h1>
+            <p class="detail-subtitle">Use the buttons below to modify or delete this entry.</p>
+
+            <div class="detail-item"><strong>Name:</strong> {{ record['name'] }}</div>
+            <div class="detail-item"><strong>Transport:</strong> {{ "%.2f"|format(record['transport']) }} km</div>
+            <div class="detail-item"><strong>Electricity:</strong> {{ "%.2f"|format(record['electricity']) }} units</div>
+            <div class="detail-item"><strong>Diet:</strong> {{ record['food'] }}</div>
+            <div class="detail-item"><strong>Total CO₂:</strong> {{ "%.2f"|format(record['total']) }} kg</div>
+            <div class="detail-item"><strong>Date:</strong> {{ record['record_date'] }}</div>
+
+            <div class="detail-actions">
+                <div class="action-dropdown">
+                    <button class="action-btn btn-pill dropdown-toggle" aria-haspopup="true" aria-expanded="false">Actions ▾</button>
+                    <div class="dropdown-menu" role="menu">
+                        <a class="dropdown-item" href="/edit/{{ record['id'] }}">Update <span class="key-badge">U</span></a>
+                        <a class="dropdown-item delete-item" href="#" data-id="{{ record['id'] }}">Delete <span class="key-badge">Del</span></a>
+                        <a class="dropdown-item" href="/report">Back to Report <span class="key-badge">B</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Carbon Footprint Tracker. Built to save our planet. 🌿</p>
+    </footer>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

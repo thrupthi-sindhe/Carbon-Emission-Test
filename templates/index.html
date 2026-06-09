@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Footprint Tracker - Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">🌍 Carbon Tracker</div>
+            <ul class="nav-menu">
+                <li><a href="/" class="nav-link active">Home</a></li>
+                <li><a href="/add" class="nav-link">Add Data</a></li>
+                <li><a href="/report" class="nav-link">Analytics</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="hero-section">
+        <div class="hero-content">
+            <h1>Carbon Footprint Tracker</h1>
+            <p class="hero-subtitle">Monitor, Measure & Minimize Your Environmental Impact</p>
+            <p class="hero-description">Track your daily carbon emissions through transportation, electricity, and food choices. Take control of your environmental footprint today.</p>
+            
+            <div class="stats-overview">
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <h3>Data Driven</h3>
+                    <p>Real-time analytics</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔒</div>
+                    <h3>Secure</h3>
+                    <p>Your data is safe</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🌱</div>
+                    <h3>Eco-Friendly</h3>
+                    <p>Make a difference</p>
+                </div>
+            </div>
+
+            <div class="cta-buttons">
+                <a href="/add" class="btn btn-primary">Start Tracking</a>
+                <a href="/report" class="btn btn-secondary">View Analytics</a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 Carbon Footprint Tracker. Built to save our planet. 🌿</p>
+    </footer>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
